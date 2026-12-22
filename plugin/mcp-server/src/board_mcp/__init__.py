@@ -1,13 +1,20 @@
-"""웹 서비스 소개 게시판(서비스 쇼케이스)에 글을 쓰고 읽는 MCP 서버 (stdio)."""
+"""웹 서비스 소개 게시판(서비스 쇼케이스)에 글을 쓰고 읽는 MCP 서버 (stdio).
+
+같은 패키지의 `showcase` 명령(cli.py)도 이 서버와 같은 BoardClient를 쓴다.
+"""
 
 import os
+from functools import wraps
 
-import httpx
 from mcp.server.mcpserver import MCPServer
 from mcp.server.mcpserver.exceptions import ToolError
 
-BOARD_URL = os.environ.get("BOARD_URL", "http://127.0.0.1:8000").rstrip("/")
-API_TOKEN = os.environ.get("BOARD_API_TOKEN")
+from .client import BoardClient, BoardError
+
+board = BoardClient(
+    os.environ.get("BOARD_URL", "http://127.0.0.1:8000"),
+    os.environ.get("BOARD_API_TOKEN"),
+)
 
 mcp = MCPServer(
     "board",
@@ -20,29 +27,20 @@ mcp = MCPServer(
 )
 
 
-def _client() -> httpx.Client:
-    headers = {"Authorization": f"Bearer {API_TOKEN}"} if API_TOKEN else {}
-    return httpx.Client(base_url=BOARD_URL, headers=headers, timeout=15)
+def tool(fn):
+    """BoardError를 ToolError로 바꿔서 Claude가 오류 내용을 볼 수 있게 한다."""
 
-
-def _call(method: str, path: str, **kwargs):
-    try:
-        with _client() as c:
-            r = c.request(method, path, **kwargs)
-    except httpx.ConnectError:
-        raise ToolError(f"게시판 서버({BOARD_URL})에 연결할 수 없습니다. 서버가 켜져 있는지 확인하세요.")
-    if r.status_code >= 400:
+    @wraps(fn)
+    def wrapper(*args, **kwargs):
         try:
-            detail = r.json().get("detail")
-        except ValueError:
-            detail = r.text
-        if isinstance(detail, dict) and "errors" in detail:
-            detail = "; ".join(f"{k}: {v}" for k, v in detail["errors"].items())
-        raise ToolError(f"게시판 API 오류 {r.status_code}: {detail}")
-    return r.json()
+            return fn(*args, **kwargs)
+        except BoardError as e:
+            raise ToolError(str(e)) from e
+
+    return mcp.tool()(wrapper)
 
 
-@mcp.tool()
+@tool
 def create_post(
     title: str,
     author: str,
@@ -63,13 +61,13 @@ def create_post(
         deploy_url: 배포된 서비스 주소 (http/https)
         skills: 사용한 기술 목록 (Skill Set). 예: ["React", "TypeScript", "FastAPI"]. 최대 20개
     """
-    return _call("POST", "/api/posts", json={
-        "title": title, "author": author, "description": description,
-        "github_url": github_url, "demo_url": demo_url, "deploy_url": deploy_url, "skills": skills,
-    })
+    return board.create_post(
+        title=title, author=author, description=description, github_url=github_url,
+        demo_url=demo_url, deploy_url=deploy_url, skills=skills,
+    )
 
 
-@mcp.tool()
+@tool
 def list_posts(page: int = 1, per_page: int = 12, query: str | None = None, skill: str | None = None) -> dict:
     """등록된 서비스 목록을 최신순으로 가져옵니다.
 
@@ -77,27 +75,22 @@ def list_posts(page: int = 1, per_page: int = 12, query: str | None = None, skil
         query: 이름·설명·기술·저자에서 검색
         skill: 이 기술을 쓴 서비스만 (대소문자 무시, 정확히 일치)
     """
-    params = {"page": page, "per_page": per_page}
-    if query:
-        params["q"] = query
-    if skill:
-        params["skill"] = skill
-    return _call("GET", "/api/posts", params=params)
+    return board.list_posts(page, per_page, query, skill)
 
 
-@mcp.tool()
+@tool
 def list_skills() -> list:
     """게시판 전체의 Skill Set: 기술마다 그 기술을 쓴 서비스 수. 새 글의 기술 이름 표기를 맞출 때 참고하세요."""
-    return _call("GET", "/api/skills")
+    return board.list_skills()
 
 
-@mcp.tool()
+@tool
 def get_post(post_id: int) -> dict:
     """서비스 소개 글 하나의 전체 내용과 댓글을 가져옵니다."""
-    return _call("GET", f"/api/posts/{post_id}")
+    return board.get_post(post_id)
 
 
-@mcp.tool()
+@tool
 def update_post(
     post_id: int,
     title: str | None = None,
@@ -109,25 +102,22 @@ def update_post(
     skills: list[str] | None = None,
 ) -> dict:
     """서비스 소개 글을 수정합니다. 넘긴 항목만 바뀝니다. skills를 넘기면 목록 전체가 교체됩니다."""
-    body = {k: v for k, v in {
-        "title": title, "author": author, "description": description, "github_url": github_url,
-        "demo_url": demo_url, "deploy_url": deploy_url, "skills": skills,
-    }.items() if v is not None}
-    if not body:
-        raise ToolError("바꿀 항목을 하나 이상 넘기세요")
-    return _call("PATCH", f"/api/posts/{post_id}", json=body)
+    return board.update_post(
+        post_id, title=title, author=author, description=description, github_url=github_url,
+        demo_url=demo_url, deploy_url=deploy_url, skills=skills,
+    )
 
 
-@mcp.tool()
+@tool
 def delete_post(post_id: int) -> dict:
     """서비스 소개 글을 삭제합니다 (댓글도 함께 삭제됨)."""
-    return _call("DELETE", f"/api/posts/{post_id}")
+    return board.delete_post(post_id)
 
 
-@mcp.tool()
+@tool
 def add_comment(post_id: int, content: str, author: str = "Claude") -> dict:
     """서비스 소개 글에 댓글을 답니다."""
-    return _call("POST", f"/api/posts/{post_id}/comments", json={"content": content, "author": author})
+    return board.add_comment(post_id, content, author)
 
 
 def main() -> None:

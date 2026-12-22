@@ -1,6 +1,6 @@
 {
   "name": "service-showcase",
-  "version": "0.1.1",
+  "version": "0.2.0",
   "description": "웹 서비스 쇼케이스 게시판에 Claude Code가 서비스 소개 글을 바로 등록하는 MCP 서버와 등록 스킬",
   "author": {
     "name": "jeonguju"

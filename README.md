@@ -16,7 +16,7 @@
 
 - `board/` — FastAPI 사이트 (로컬 SQLite / 배포 Neon Postgres)
 - `plugin/` — Claude Code 플러그인 `service-showcase`
-  - `mcp-server/` — 사이트 API를 호출하는 MCP 서버 (uv, stdio)
+  - `mcp-server/` — 사이트 API 클라이언트: MCP 서버(`board-mcp`)와 CLI(`showcase`)
   - `skills/register-service/` — 필수 항목을 저장소에서 찾아 채우고, 없는 건 물어본 뒤 등록하는 스킬
 - `.claude-plugin/marketplace.json` — 이 저장소를 플러그인 마켓플레이스로 쓰기 위한 목록
 - `docs/test-report/` — 배포 사이트 실사용 테스트 보고서 (20개 항목, 스크린샷 19장)
@@ -79,6 +79,33 @@ MCP 서버와 스킬이 플러그인 하나로 묶여 있습니다. 필요: [uv]
 | `add_comment(post_id, content, author?)` | 댓글 |
 
 예: "이 프로젝트 쇼케이스에 등록해줘" → `register-service` 스킬이 GitHub·배포 주소·기술 스택을 저장소에서 찾고, 데모 영상처럼 못 찾은 항목은 물어본 뒤 확인을 받고 올립니다.
+
+## CLI (`showcase`)
+
+MCP 서버와 같은 패키지에 들어 있는 명령줄 도구입니다. 사람이 터미널에서, 또는 스크립트·CI에서 게시판을 다룰 때 씁니다.
+
+```bash
+uv tool install "git+https://github.com/jeonguju05-beep/board-mcp#subdirectory=plugin/mcp-server"
+showcase config set token          # API 토큰을 숨겨서 입력 (등록·수정·삭제·댓글용)
+```
+
+| 명령 | 하는 일 |
+|---|---|
+| `showcase list [-q 검색어] [-s 기술]` | 서비스 목록·검색·기술 필터 |
+| `showcase get <id>` | 전체 내용과 댓글 |
+| `showcase skills` | 전체 Skill Set과 서비스 수 |
+| `showcase create --title … --author … --github … --demo … --deploy … -k 기술 --description …` | 등록 (모든 항목 필수) |
+| `showcase update <id> [바꿀 항목]` | 넘긴 항목만 수정 |
+| `showcase delete <id> [-y]` | 삭제 (확인 후) |
+| `showcase comment <id> "내용" [--author 이름]` | 댓글 |
+| `showcase register [폴더] [--demo URL] [--dry-run]` | 저장소에서 GitHub 링크·저자·Skill Set·설명을 찾아 채우고, 빈 항목은 묻고, 확인받은 뒤 등록 (`register-service` 스킬의 CLI판) |
+| `showcase open [id]` | 브라우저로 열기 |
+| `showcase config show\|set\|unset` | 게시판 주소·토큰 저장 |
+
+- 모든 명령에 `--json`을 붙이면 JSON으로 출력합니다.
+- 주소와 토큰은 `--url`/`--token` 옵션 > `BOARD_URL`/`BOARD_API_TOKEN` 환경변수 > 설정 파일 > 기본값(배포 사이트) 순으로 씁니다.
+- 설명이 길면 `--description-file 파일` 또는 `--description-file -`(표준입력)을 쓰세요.
+- 실패하면 종료 코드 1(API 오류) 또는 2(잘못된 인자)를 돌려줍니다.
 
 ## REST API
 

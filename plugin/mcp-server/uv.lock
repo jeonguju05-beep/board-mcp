@@ -54,7 +54,7 @@ wheels = [
 
 [[package]]
 name = "board-mcp"
-version = "0.1.0"
+version = "0.2.0"
 source = { editable = "." }
 dependencies = [
     { name = "httpx" },
@@ -64,7 +64,7 @@ dependencies = [
 [package.metadata]
 requires-dist = [
     { name = "httpx", specifier = ">=0.29.0" },
-    { name = "mcp", extras = ["cli"], specifier = ">=2.4.0" },
+    { name = "mcp", extras = ["cli"], specifier = ">=2.4" },
 ]
 
 [[package]]
