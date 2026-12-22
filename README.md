@@ -82,3 +82,7 @@ MCP 서버와 스킬이 플러그인 하나로 묶여 있습니다. 필요: [uv]
 ## REST API
 
 `GET/POST /api/posts`, `GET/PATCH/DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `GET /api/skills` — 문서는 https://board-mcp-sand.vercel.app/docs
+
+## 라이선스
+
+[MIT](LICENSE)
