@@ -3,7 +3,7 @@
 [서비스 쇼케이스 게시판](https://board-mcp-sand.vercel.app)에 Claude Code가 웹 서비스 소개 글을 바로 등록하게 해 주는 플러그인입니다.
 
 - **MCP 서버 `board`**: 서비스 등록·조회·수정·삭제, 댓글, Skill Set 조회 (`create_post`, `list_posts`, `list_skills`, `get_post`, `update_post`, `delete_post`, `add_comment`)
-- **스킬 `register-service`**: 저장소에서 GitHub 링크·배포 링크·기술 스택을 찾아 채우고, 데모 영상처럼 못 찾은 필수 항목은 물어본 뒤 확인을 받고 등록
+- **스킬 `register-service`**: 저장소에서 GitHub 링크·배포 링크·기술 스택을 찾아 채우고, 데모 영상이 없으면 직접 녹화하거나 사용자가 조작해 녹화하도록 안내한 뒤, 확인을 받고 등록
 
 ## 설치
 

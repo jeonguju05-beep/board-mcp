@@ -98,6 +98,8 @@ def require_token(authorization: str | None = Header(None)):
 
 
 def render(request: Request, name: str, status_code: int = 200, **ctx):
+    if name == "form.html":
+        ctx["record_prompt"] = record_prompt(_base(request))
     return templates.TemplateResponse(
         request, name, {"is_admin": is_admin(request), **ctx}, status_code=status_code
     )
@@ -145,7 +147,7 @@ def index(request: Request, page: int = 1, q: str | None = None, skill: str | No
     return render(
         request, "index.html",
         posts=posts, page=page, pages=pages, total=total, q=q or "", skill=skill or "",
-        top_skills=db.skill_counts()[:12],
+        top_skills=db.skill_counts()[:12], agent_prompt=register_prompt(_base(request)),
     )
 
 
@@ -174,6 +176,36 @@ async def new_post(request: Request):
 MD_TYPE = "text/markdown; charset=utf-8"
 
 
+def _base(request: Request) -> str:
+    return str(request.base_url).rstrip("/")
+
+
+def register_prompt(base: str) -> str:
+    """홈의 '프롬프트 복사' 버튼: 아무 AI 에이전트에나 붙여 넣는 등록 요청."""
+    return f"""내가 만든 웹 서비스를 '{SITE_NAME}'({base})에 등록해줘.
+
+1. {base}/llms.txt 를 읽고 필수 항목과 등록 방법을 확인해.
+2. 대상은 지금 열려 있는 저장소야. 비어 있거나 서비스가 아니면 어떤 저장소인지 나한테 물어봐.
+3. 서비스 이름, 설명, GitHub 링크, 배포 링크, 사용 기술은 저장소에서 찾아서 채워. 지어내지 말고, 못 찾은 것만 물어봐.
+4. 데모 영상이 없으면 멈추지 말고 {base}/record-demo.md 를 따라 배포된 서비스를 직접 녹화해. 로그인처럼 내가 해야 하는 화면이 있으면 녹화 창을 띄우고 내가 조작하도록 안내해.
+5. 영상을 공개로 올리기 전과 글을 등록하기 전에 나한테 보여주고 확인받아."""
+
+
+def record_prompt(base: str) -> str:
+    """등록 폼의 '녹화 프롬프트 복사' 버튼: 영상만 만들 때."""
+    return f"""{base}/record-demo.md 를 읽고, 지금 열려 있는 저장소의 배포된 서비스를 30~90초 데모 영상으로 녹화해줘.
+
+- 할 수 있으면 네가 직접 화면을 조작해서 녹화해. 로그인처럼 내가 해야 하는 화면이 있으면 녹화 창을 띄우고 내가 조작하도록 안내해.
+- 배포 주소를 못 찾으면 나한테 물어봐.
+- 녹화한 영상을 나한테 먼저 보여주고, 내가 확인하면 공개 주소를 만들어서 알려줘."""
+
+
+@app.get("/record-demo.md", response_class=PlainTextResponse)
+def record_demo_guide(request: Request):
+    text = (BASE / "agent" / "record-demo.md").read_text(encoding="utf-8")
+    return PlainTextResponse(text.replace("{base}", _base(request)), media_type=MD_TYPE)
+
+
 def _line(text: str) -> str:
     """사용자 입력을 마크다운 한 줄에 안전하게: 줄바꿈과 링크 괄호를 정리."""
     return " ".join(str(text).split()).replace("[", "(").replace("]", ")")
@@ -194,12 +226,21 @@ def llms_txt(request: Request):
 
 - 읽기는 누구나 할 수 있고 인증이 필요 없습니다. 아래 JSON API나 서비스별 마크다운을 쓰세요.
 - 등록·수정·삭제는 관리자 웹 로그인 또는 API 토큰(`Authorization: Bearer <토큰>`)이 필요합니다. 토큰은 운영자에게 받아야 하며, 없으면 401이 돌아옵니다.
-- 등록할 때 값을 지어내지 마세요. 특히 데모 영상과 배포 링크는 실제 주소여야 하고, 모르면 사람에게 물어보세요.
+- 등록할 때 값을 지어내지 마세요. 데모 영상과 배포 링크는 실제 주소여야 하고, 모르는 항목은 사람에게 물어보세요.
+- 데모 영상이 없으면 거기서 멈추지 마세요. [데모 영상 녹화 가이드]({base}/record-demo.md)를 따라 배포된 서비스를 직접 녹화하거나, 녹화 창을 띄워 사용자가 조작하도록 안내하세요.
+- 영상을 공개로 올리기 전과 글을 등록하기 전에 사용자에게 보여주고 확인을 받으세요.
 - 설명(description)은 마크다운입니다. HTML은 글자로 표시됩니다.
 
 ## 등록된 서비스
 
 {services}{more}
+
+## 등록 절차
+
+1. 저장소에서 서비스 이름, 설명, GitHub 링크, 배포 링크, 사용 기술을 찾습니다. 저자와 못 찾은 항목은 사용자에게 확인합니다.
+2. 데모 영상 주소가 없으면 [녹화 가이드]({base}/record-demo.md)대로 만듭니다.
+3. 모든 항목을 사용자에게 보여주고 확인받습니다.
+4. 아래 플러그인의 `create_post`, `showcase create`, 또는 `POST /api/posts`로 등록하고 글 주소를 알려줍니다. API 토큰이 없으면 정리한 내용을 사용자에게 주고 운영자에게 토큰을 받도록 안내합니다.
 
 ## API
 

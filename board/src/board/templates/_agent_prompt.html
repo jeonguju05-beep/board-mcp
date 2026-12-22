@@ -1,0 +1,15 @@
+{% macro prompt_box(id, title, hint, text, button="프롬프트 복사") -%}
+<section class="agent">
+  <div class="agent-head">
+    <div>
+      <h2>{{ title }}</h2>
+      <p class="muted">{{ hint }}</p>
+    </div>
+    <button type="button" class="btn primary" data-copy="{{ id }}" aria-live="polite">{{ button }}</button>
+  </div>
+  <details>
+    <summary>프롬프트 보기</summary>
+    <pre id="{{ id }}">{{ text }}</pre>
+  </details>
+</section>
+{%- endmacro %}

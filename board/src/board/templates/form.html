@@ -7,10 +7,12 @@
   {% if errors.get(name) %}<span class="error">{{ errors[name] }}</span>{% elif hint %}<span class="hint">{{ hint }}</span>{% endif %}
 </label>
 {%- endmacro %}
+{% from "_agent_prompt.html" import prompt_box %}
 {% block content %}
 <h1>{{ '서비스 수정' if post else '서비스 등록' }}</h1>
 <p class="muted">모든 항목이 필수입니다.</p>
 {% if errors %}<p class="error banner">입력값을 확인하세요.</p>{% endif %}
+{{ prompt_box("record-prompt", "데모 영상이 없나요?", "프롬프트를 복사해 코딩 에이전트에 붙여 넣으면 배포된 서비스를 녹화해 줍니다. 받은 주소를 아래에 넣으세요.", record_prompt, "녹화 프롬프트 복사") }}
 <form class="editor" method="post" action="{{ '/posts/%d/edit' % post.id if post else '/posts/new' }}" novalidate>
   {{ field("title", "서비스 이름", maxlength=100, placeholder="예: 오늘의 식단") }}
   {{ field("author", "저자", maxlength=30, placeholder="만든 사람 또는 팀 이름") }}

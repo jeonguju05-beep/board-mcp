@@ -1,10 +1,15 @@
 {% extends "base.html" %}
 {% from "_skills.html" import tags %}
+{% from "_agent_prompt.html" import prompt_box %}
 {% block content %}
 <section class="hero">
   <h1>웹 서비스 소개</h1>
   <p class="muted">직접 만든 웹 서비스를 GitHub 저장소, 데모 영상, 배포 링크와 함께 소개합니다.</p>
 </section>
+
+{% if not q and not skill and page == 1 %}
+{{ prompt_box("register-prompt", "AI 에이전트로 등록하기", "프롬프트를 복사해 Claude Code 같은 코딩 에이전트에 붙여 넣으세요. 데모 영상이 없으면 에이전트가 녹화까지 도와줍니다.", agent_prompt) }}
+{% endif %}
 
 <div class="toolbar">
   <span class="muted">

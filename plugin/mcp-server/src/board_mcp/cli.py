@@ -216,6 +216,8 @@ def cmd_register(args, c: BoardClient):
 
     if interactive() and not args.yes:
         print("\n빈 항목을 채우고, 바꿀 값은 새로 입력하세요 (Enter는 그대로).")
+        if not d["demo_url"]:
+            print(f"데모 영상이 없으면 녹화 가이드를 참고하세요: {c.url}/record-demo.md")
         for k in ("title", "author", "deploy_url", "github_url", "demo_url"):
             d[k] = ask(LABELS[k], d[k])
         skills = ask(LABELS["skills"] + " (쉼표로 구분)", ", ".join(d["skills"]) if d["skills"] else None)

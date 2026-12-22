@@ -23,6 +23,13 @@ main.wrap { margin-top:24px; margin-bottom:48px; }
 input, textarea { width:100%; padding:9px 11px; border:1px solid var(--line); border-radius:6px; font:inherit; background:#fff; }
 textarea { resize:vertical; }
 
+/* 에이전트 프롬프트 */
+.agent { background:#fff; border:1px solid var(--line); border-radius:10px; padding:16px 18px; margin:16px 0 20px; }
+.agent-head { display:flex; justify-content:space-between; align-items:center; gap:16px; }
+.agent h2 { margin:0; } .agent p { margin:2px 0 0; }
+.agent details { margin-top:8px; font-size:14px; } .agent summary { cursor:pointer; color:var(--accent); }
+.agent pre { margin:8px 0 0; padding:12px; background:#f6f8fa; border-radius:6px; font-size:13px; white-space:pre-wrap; overflow-wrap:anywhere; }
+
 /* 목록 */
 .hero { margin-bottom:20px; }
 .toolbar { display:flex; justify-content:space-between; align-items:center; margin-bottom:12px; gap:12px; flex-wrap:wrap; }
@@ -96,5 +103,6 @@ textarea { resize:vertical; }
   .navlink { padding:6px; font-size:14px; }
   .nav .btn { padding:6px 10px; font-size:13px; }
   .search input { width:160px; }
+  .agent-head { flex-direction:column; align-items:stretch; }
   .post, .comments, .editor { padding:18px; }
 }
