@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ '글 수정' if post else '글쓰기' }} - 게시판{% endblock %}
+{% block content %}
+<h1>{{ '글 수정' if post else '글쓰기' }}</h1>
+<form class="editor" method="post" action="{{ '/posts/%d/edit' % post.id if post else '/posts/new' }}">
+  {% if not post %}<input name="author" placeholder="이름 (비우면 익명)">{% endif %}
+  <input name="title" required maxlength="200" placeholder="제목" value="{{ post.title if post else '' }}">
+  <textarea name="content" rows="16" required placeholder="내용 (마크다운 지원)">{{ post.content if post else '' }}</textarea>
+  <div class="actions">
+    <a class="btn" href="{{ '/posts/%d' % post.id if post else '/' }}">취소</a>
+    <button class="btn primary">{{ '저장' if post else '등록' }}</button>
+  </div>
+</form>
+{% endblock %}
