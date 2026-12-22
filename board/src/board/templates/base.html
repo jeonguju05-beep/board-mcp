@@ -5,6 +5,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
+  {% block alternate %}<link rel="alternate" type="text/markdown" href="/llms.txt" title="LLM용 사이트 안내">{% endblock %}
 </head>
 <body>
   <header class="top">

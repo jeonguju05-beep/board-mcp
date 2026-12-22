@@ -107,6 +107,13 @@ showcase config set token          # API 토큰을 숨겨서 입력 (등록·수
 - 설명이 길면 `--description-file 파일` 또는 `--description-file -`(표준입력)을 쓰세요.
 - 실패하면 종료 코드 1(API 오류) 또는 2(잘못된 인자)를 돌려줍니다.
 
+## LLM용 안내 (`llms.txt`)
+
+[llmstxt.org](https://llmstxt.org) 형식으로 사이트를 설명합니다. LLM이나 에이전트가 이 사이트를 읽을 때 쓰라고 만든 문서입니다.
+
+- [`/llms.txt`](https://board-mcp-sand.vercel.app/llms.txt): 사이트 소개, 등록 규칙, 현재 등록된 서비스 목록(최근 100개), API·도구·문서 링크
+- `/posts/{id}.md`: 서비스 하나를 마크다운으로. 각 상세 페이지의 `<head>`에도 `rel="alternate"` 링크가 있습니다.
+
 ## REST API
 
 `GET/POST /api/posts`, `GET/PATCH/DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `GET /api/skills` — 문서는 https://board-mcp-sand.vercel.app/docs

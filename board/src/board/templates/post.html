@@ -1,6 +1,7 @@
 {% extends "base.html" %}
 {% from "_skills.html" import tags %}
 {% block title %}{{ post.title }} - {{ SITE_NAME }}{% endblock %}
+{% block alternate %}<link rel="alternate" type="text/markdown" href="/posts/{{ post.id }}.md" title="이 글의 마크다운판">{% endblock %}
 {% block content %}
 <article class="post">
   <h1>{{ post.title }}</h1>

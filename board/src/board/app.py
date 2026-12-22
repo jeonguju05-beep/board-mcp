@@ -7,7 +7,7 @@ from pathlib import Path
 from urllib.parse import quote
 
 from fastapi import Depends, FastAPI, Form, Header, HTTPException, Request
-from fastapi.responses import HTMLResponse, RedirectResponse
+from fastapi.responses import HTMLResponse, PlainTextResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from fastapi.templating import Jinja2Templates
 from markdown_it import MarkdownIt
@@ -20,6 +20,8 @@ from .models import ServiceIn, ServicePatch, korean_errors, video_embed
 BASE = Path(__file__).parent
 PER_PAGE = 12
 SITE_NAME = "서비스 쇼케이스"
+REPO_URL = "https://github.com/jeonguju05-beep/board-mcp"
+REPO_RAW = "https://raw.githubusercontent.com/jeonguju05-beep/board-mcp/master"
 
 # 배포 환경(Vercel)에서는 비밀번호/토큰이 없으면 쓰기를 전부 막는다(fail closed).
 # 로컬에서 아무것도 설정하지 않으면 누구나 쓸 수 있는 개발 모드.
@@ -162,6 +164,98 @@ async def new_post(request: Request):
         return render(request, "form.html", 422, post=None, values=values, errors=korean_errors(e))
     post_id = db.create_post(data.model_dump())
     return RedirectResponse(f"/posts/{post_id}", status_code=303)
+
+
+# ---------------------------------------------------------------- LLM용 텍스트 (llmstxt.org)
+MD_TYPE = "text/markdown; charset=utf-8"
+
+
+def _line(text: str) -> str:
+    """사용자 입력을 마크다운 한 줄에 안전하게: 줄바꿈과 링크 괄호를 정리."""
+    return " ".join(str(text).split()).replace("[", "(").replace("]", ")")
+
+
+@app.get("/llms.txt", response_class=PlainTextResponse)
+def llms_txt(request: Request):
+    base = str(request.base_url).rstrip("/")
+    posts, total = db.list_posts(1, 100)
+    services = "\n".join(
+        f"- [{_line(p['title'])}]({base}/posts/{p['id']}.md): {_line(p['author'])} · {_line(', '.join(p['skills']))}"
+        for p in posts
+    ) or "- 아직 등록된 서비스가 없습니다."
+    more = f"\n- 100개가 넘는 나머지는 [서비스 목록 JSON]({base}/api/posts?page=2&per_page=100)부터 페이지를 넘겨 보세요." if total > 100 else ""
+    body = f"""# {SITE_NAME}
+
+> 직접 만든 웹 서비스를 GitHub 저장소, 데모 영상, 배포 링크와 함께 소개하는 게시판입니다. 글 하나가 서비스 하나이며, 서비스 이름·저자·설명·GitHub 링크·데모 영상·배포 링크·Skill Set(사용 기술)이 모두 필수입니다.
+
+- 읽기는 누구나 할 수 있고 인증이 필요 없습니다. 아래 JSON API나 서비스별 마크다운을 쓰세요.
+- 등록·수정·삭제는 관리자 웹 로그인 또는 API 토큰(`Authorization: Bearer <토큰>`)이 필요합니다. 토큰은 운영자에게 받아야 하며, 없으면 401이 돌아옵니다.
+- 등록할 때 값을 지어내지 마세요. 특히 데모 영상과 배포 링크는 실제 주소여야 하고, 모르면 사람에게 물어보세요.
+- 설명(description)은 마크다운입니다. HTML은 글자로 표시됩니다.
+
+## 등록된 서비스
+
+{services}{more}
+
+## API
+
+- [서비스 목록]({base}/api/posts): JSON. `q`(검색), `skill`(기술 필터), `page`, `per_page`(최대 100) 쿼리를 받습니다. 목록의 description은 200자 요약입니다.
+- [서비스 하나]({base}/api/posts/1): `/api/posts/{{id}}`. 전체 설명과 댓글을 포함한 JSON.
+- [서비스 하나 (마크다운)]({base}/posts/1.md): `/posts/{{id}}.md`. 사람이 읽는 상세 페이지의 마크다운판.
+- [Skill Set]({base}/api/skills): 기술별 서비스 수.
+- [OpenAPI 문서]({base}/docs): 등록(`POST /api/posts`), 수정(`PATCH /api/posts/{{id}}`), 삭제(`DELETE /api/posts/{{id}}`), 댓글(`POST /api/posts/{{id}}/comments`)의 요청 형식.
+
+## 도구
+
+- [Claude Code 플러그인]({REPO_URL}/tree/master/plugin): MCP 서버와 `register-service` 스킬. `/plugin install service-showcase --marketplace jeonguju05-beep/board-mcp`
+- [showcase CLI]({REPO_URL}/tree/master/plugin#함께-들어-있는-cli-showcase): 터미널용. `uv tool install "git+{REPO_URL}#subdirectory=plugin/mcp-server"`
+
+## Optional
+
+- [README]({REPO_RAW}/README.md): 프로젝트 구조, 로컬 실행, 배포 방법
+- [테스트 보고서]({REPO_RAW}/docs/test-report/README.md): 운영 사이트 실사용 테스트 결과
+- [GitHub 저장소]({REPO_URL})
+"""
+    return PlainTextResponse(body, media_type=MD_TYPE)
+
+
+def _demote_headings(md_text: str, by: int = 2) -> str:
+    """설명 안의 제목을 문서 구조보다 아래 단계로 (코드 블록 안은 그대로)."""
+    out, fence = [], False
+    for line in md_text.splitlines():
+        if line.lstrip().startswith(("```", "~~~")):
+            fence = not fence
+        elif not fence and (m := re.match(r"^(#{1,6})(\s.*)$", line)):
+            line = "#" * min(len(m[1]) + by, 6) + m[2]
+        out.append(line)
+    return "\n".join(out)
+
+
+@app.get("/posts/{post_id}.md", response_class=PlainTextResponse)
+def post_markdown(request: Request, post_id: int):
+    post = db.get_post(post_id)
+    if post is None:
+        raise HTTPException(404, "글을 찾을 수 없습니다")
+    base = str(request.base_url).rstrip("/")
+    lines = [
+        f"# {_line(post['title'])}",
+        "",
+        f"- 저자: {_line(post['author'])}",
+        f"- 배포 링크: {post['deploy_url']}",
+        f"- GitHub: {post['github_url']}",
+        f"- 데모 영상: {post['demo_url']}",
+        f"- Skill Set: {_line(', '.join(post['skills']))}",
+        f"- 등록: {post['created_at']}" + (f" · 수정: {post['updated_at']}" if post["updated_at"] != post["created_at"] else ""),
+        f"- 웹 페이지: {base}/posts/{post['id']}",
+        "",
+        "## 설명",
+        "",
+        _demote_headings(post["description"].strip()),
+    ]
+    if post["comments"]:
+        lines += ["", f"## 댓글 {len(post['comments'])}", ""]
+        lines += [f"- {_line(c['author'])} ({c['created_at']}): {_line(c['content'])}" for c in post["comments"]]
+    return PlainTextResponse("\n".join(lines) + "\n", media_type=MD_TYPE)
 
 
 @app.get("/posts/{post_id}", response_class=HTMLResponse)
