@@ -1,0 +1,5 @@
+{% macro tags(skills, active="") -%}
+<ul class="tags">
+  {% for s in skills %}<li><a class="tag{{ ' on' if s|lower == active|lower }}" href="/?skill={{ s|urlencode }}">{{ s }}</a></li>{% endfor %}
+</ul>
+{%- endmacro %}

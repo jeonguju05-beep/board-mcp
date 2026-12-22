@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Skill Set - {{ SITE_NAME }}{% endblock %}
+{% block content %}
+<h1>Skill Set</h1>
+<p class="muted">등록된 서비스에 쓰인 기술입니다. 누르면 그 기술을 쓴 서비스만 모아 봅니다.</p>
+{% if skills %}
+<ul class="tags big">
+  {% for s, n in skills %}<li><a class="tag" href="/?skill={{ s|urlencode }}">{{ s }} <span class="n">{{ n }}</span></a></li>{% endfor %}
+</ul>
+{% else %}
+<p class="empty">아직 등록된 기술이 없습니다.</p>
+{% endif %}
+{% endblock %}

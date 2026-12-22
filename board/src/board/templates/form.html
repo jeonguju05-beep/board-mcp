@@ -1,11 +1,28 @@
 {% extends "base.html" %}
-{% block title %}{{ '글 수정' if post else '글쓰기' }} - 게시판{% endblock %}
+{% block title %}{{ '서비스 수정' if post else '서비스 등록' }} - {{ SITE_NAME }}{% endblock %}
+{% macro field(name, label, hint="", type="text", maxlength=500, placeholder="") -%}
+<label class="field{{ ' has-error' if errors.get(name) }}">
+  <span class="label">{{ label }} <em>*</em></span>
+  <input name="{{ name }}" type="{{ type }}" required maxlength="{{ maxlength }}" value="{{ values.get(name, '') }}" placeholder="{{ placeholder }}">
+  {% if errors.get(name) %}<span class="error">{{ errors[name] }}</span>{% elif hint %}<span class="hint">{{ hint }}</span>{% endif %}
+</label>
+{%- endmacro %}
 {% block content %}
-<h1>{{ '글 수정' if post else '글쓰기' }}</h1>
-<form class="editor" method="post" action="{{ '/posts/%d/edit' % post.id if post else '/posts/new' }}">
-  {% if not post %}<input name="author" placeholder="이름 (비우면 익명)">{% endif %}
-  <input name="title" required maxlength="200" placeholder="제목" value="{{ post.title if post else '' }}">
-  <textarea name="content" rows="16" required placeholder="내용 (마크다운 지원)">{{ post.content if post else '' }}</textarea>
+<h1>{{ '서비스 수정' if post else '서비스 등록' }}</h1>
+<p class="muted">모든 항목이 필수입니다.</p>
+{% if errors %}<p class="error banner">입력값을 확인하세요.</p>{% endif %}
+<form class="editor" method="post" action="{{ '/posts/%d/edit' % post.id if post else '/posts/new' }}" novalidate>
+  {{ field("title", "서비스 이름", maxlength=100, placeholder="예: 오늘의 식단") }}
+  {{ field("author", "저자", maxlength=30, placeholder="만든 사람 또는 팀 이름") }}
+  {{ field("deploy_url", "배포 링크", "실제로 접속할 수 있는 서비스 주소", "url", placeholder="https://") }}
+  {{ field("github_url", "GitHub 링크", "github.com 저장소 주소", "url", placeholder="https://github.com/사용자/저장소") }}
+  {{ field("demo_url", "데모 영상", "YouTube·Vimeo 주소나 mp4 파일 주소는 화면에 바로 재생됩니다", "url", placeholder="https://youtu.be/...") }}
+  {{ field("skills", "Skill Set", "사용한 기술을 쉼표로 구분 (최대 20개)", maxlength=700, placeholder="React, TypeScript, FastAPI, PostgreSQL") }}
+  <label class="field{{ ' has-error' if errors.get('description') }}">
+    <span class="label">설명 <em>*</em></span>
+    <textarea name="description" rows="14" required maxlength="50000" placeholder="어떤 서비스인지, 주요 기능, 사용 방법 등 (마크다운 지원, 10자 이상)">{{ values.get('description', '') }}</textarea>
+    {% if errors.get('description') %}<span class="error">{{ errors['description'] }}</span>{% endif %}
+  </label>
   <div class="actions">
     <a class="btn" href="{{ '/posts/%d' % post.id if post else '/' }}">취소</a>
     <button class="btn primary">{{ '저장' if post else '등록' }}</button>

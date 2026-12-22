@@ -3,16 +3,18 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>{% block title %}게시판{% endblock %}</title>
+  <title>{% block title %}{{ SITE_NAME }}{% endblock %}</title>
   <link rel="stylesheet" href="/static/style.css">
 </head>
 <body>
   <header class="top">
     <div class="wrap">
-      <a class="logo" href="/">게시판</a>
+      <a class="logo" href="/">{{ SITE_NAME }}</a>
       <nav class="nav">
+        <a class="navlink" href="/">서비스</a>
+        <a class="navlink" href="/skills">Skill Set</a>
         {% if is_admin %}
-          <a class="btn primary" href="/posts/new">글쓰기</a>
+          <a class="btn primary" href="/posts/new">서비스 등록</a>
           <form method="post" action="/logout"><button class="btn">로그아웃</button></form>
         {% else %}
           <a class="btn" href="/login">관리자</a>

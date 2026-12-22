@@ -1,14 +1,42 @@
 {% extends "base.html" %}
-{% block title %}{{ post.title }} - 게시판{% endblock %}
+{% from "_skills.html" import tags %}
+{% block title %}{{ post.title }} - {{ SITE_NAME }}{% endblock %}
 {% block content %}
 <article class="post">
   <h1>{{ post.title }}</h1>
   <div class="meta muted">
-    <span>{{ post.author }}</span> · <span>{{ post.created_at }}</span>
+    <span>저자 <b>{{ post.author }}</b></span> · <span>{{ post.created_at }}</span>
     {% if post.updated_at != post.created_at %} · <span>수정 {{ post.updated_at }}</span>{% endif %}
     · <span>조회 {{ post.views }}</span>
   </div>
-  <div class="body md">{{ post.content | markdown | safe }}</div>
+
+  <div class="links">
+    <a class="btn primary" href="{{ post.deploy_url }}" target="_blank" rel="noopener noreferrer">배포 사이트 열기 ↗</a>
+    <a class="btn" href="{{ post.github_url }}" target="_blank" rel="noopener noreferrer">GitHub 저장소 ↗</a>
+  </div>
+
+  <section id="demo" class="demo">
+    <h2>데모 영상</h2>
+    {% set v = post.demo_url | video %}
+    {% if v.kind == "iframe" %}
+      <div class="video"><iframe src="{{ v.src }}" title="{{ post.title }} 데모 영상" allow="encrypted-media; picture-in-picture; fullscreen" allowfullscreen loading="lazy"></iframe></div>
+    {% elif v.kind == "video" %}
+      <video class="video-file" src="{{ v.src }}" controls preload="metadata"></video>
+    {% else %}
+      <a class="btn" href="{{ v.src }}" target="_blank" rel="noopener noreferrer">데모 영상 보기 ↗</a>
+    {% endif %}
+  </section>
+
+  <section class="skillset">
+    <h2>Skill Set</h2>
+    {{ tags(post.skills) }}
+  </section>
+
+  <section>
+    <h2>설명</h2>
+    <div class="body md">{{ post.description | markdown | safe }}</div>
+  </section>
+
   <div class="actions">
     <a class="btn" href="/">목록</a>
     {% if is_admin %}

@@ -1,7 +1,22 @@
-# 게시판 + Claude Code MCP
+# 서비스 쇼케이스 + Claude Code MCP
 
-- `board/` — FastAPI + SQLite 게시판 사이트 (목록·검색·글쓰기·수정·삭제·댓글, 마크다운 본문)
-- `board-mcp/` — 게시판 API를 호출하는 MCP 서버 (uv, stdio)
+웹 서비스를 소개하는 게시판입니다. 글 하나가 서비스 하나이고, 아래 항목이 **모두 필수**입니다.
+
+| 항목 | 필드 |
+|---|---|
+| 서비스 이름 | `title` |
+| 저자 | `author` |
+| 설명 (마크다운) | `description` |
+| GitHub 링크 | `github_url` (github.com만) |
+| 데모 영상 | `demo_url` (YouTube·Vimeo·mp4는 페이지에서 바로 재생) |
+| 배포 링크 | `deploy_url` |
+| Skill Set | `skills` (사용 기술 1~20개) |
+
+`/skills` 페이지에서 전체 기술을 보고, 기술을 누르면 그 기술을 쓴 서비스만 모아 볼 수 있습니다.
+
+- `board/` — FastAPI 사이트 (로컬 SQLite / 배포 Neon Postgres)
+- `board-mcp/` — 사이트 API를 호출하는 MCP 서버 (uv, stdio)
+- `.claude/skills/register-service/` — Claude Code가 필수 항목을 저장소에서 찾아 채우고, 없는 건 물어본 뒤 등록하게 하는 스킬
 
 ## 1. 게시판 실행
 
@@ -49,15 +64,16 @@ claude mcp add board --scope local -e BOARD_URL=https://<배포주소> -e BOARD_
 
 | 도구 | 설명 |
 |---|---|
-| `create_post(title, content, author?)` | 새 글 작성 |
-| `list_posts(page?, per_page?, query?)` | 목록·검색 |
-| `get_post(post_id)` | 본문 + 댓글 |
-| `update_post(post_id, title?, content?)` | 수정 |
+| `create_post(title, author, description, github_url, demo_url, deploy_url, skills)` | 서비스 등록 (전부 필수) |
+| `list_posts(page?, per_page?, query?, skill?)` | 목록·검색·기술 필터 |
+| `list_skills()` | 전체 Skill Set과 서비스 수 |
+| `get_post(post_id)` | 전체 내용 + 댓글 |
+| `update_post(post_id, ...)` | 넘긴 항목만 수정 |
 | `delete_post(post_id)` | 삭제 |
 | `add_comment(post_id, content, author?)` | 댓글 |
 
-예: "게시판에 오늘 작업 요약 글 써줘"
+예: "이 프로젝트 쇼케이스에 등록해줘" → `register-service` 스킬이 GitHub·배포 주소·기술 스택을 저장소에서 찾고, 데모 영상처럼 못 찾은 항목은 물어본 뒤 확인을 받고 올립니다.
 
 ## REST API
 
-`GET/POST /api/posts`, `GET/PATCH/DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments` — 문서는 http://127.0.0.1:8000/docs
+`GET/POST /api/posts`, `GET/PATCH/DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `GET /api/skills` — 문서는 http://127.0.0.1:8000/docs

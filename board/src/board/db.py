@@ -1,4 +1,9 @@
-"""저장소: DATABASE_URL이 있으면 Postgres(Neon), 없으면 로컬 SQLite."""
+"""저장소: DATABASE_URL이 있으면 Postgres(Neon), 없으면 로컬 SQLite.
+
+posts 한 행 = 웹 서비스 소개 글 하나.
+본문(설명)은 content 컬럼에 저장하고, 밖으로는 description이라는 이름으로 내보낸다.
+skills는 쉼표로 이어 붙인 문자열로 저장하고, 밖으로는 리스트로 내보낸다.
+"""
 
 import os
 import sqlite3
@@ -31,6 +36,9 @@ SCHEMA = [
     )""",
     "CREATE INDEX IF NOT EXISTS comments_post_id ON comments(post_id)",
 ]
+# 서비스 소개용으로 나중에 추가된 컬럼 (기존 DB에도 붙도록 init_db에서 추가)
+NEW_COLUMNS = ["github_url", "demo_url", "deploy_url", "skills"]
+FIELDS = ["title", "description", "author", "github_url", "demo_url", "deploy_url", "skills"]
 
 
 def _now() -> str:
@@ -78,22 +86,60 @@ def init_db() -> None:
     with connect() as conn:
         for stmt in SCHEMA:
             conn.execute(stmt)
+        if IS_PG:
+            for col in NEW_COLUMNS:
+                conn.execute(f"ALTER TABLE posts ADD COLUMN IF NOT EXISTS {col} TEXT NOT NULL DEFAULT ''")
+        else:
+            have = {r["name"] for r in conn.all("PRAGMA table_info(posts)")}
+            for col in NEW_COLUMNS:
+                if col not in have:
+                    conn.execute(f"ALTER TABLE posts ADD COLUMN {col} TEXT NOT NULL DEFAULT ''")
 
 
-def list_posts(page: int = 1, per_page: int = 10, q: str | None = None):
-    where, args = "", []
+# ---------------------------------------------------------------- 변환
+def _split_skills(s: str) -> list[str]:
+    return [x for x in (s or "").split(",") if x]
+
+
+def _out(row: dict) -> dict:
+    row["skills"] = _split_skills(row.get("skills", ""))
+    if "content" in row:
+        row["description"] = row.pop("content")
+    return row
+
+
+def _to_columns(data: dict) -> dict:
+    cols = {}
+    for k, v in data.items():
+        if v is None or k not in FIELDS:
+            continue
+        cols["content" if k == "description" else k] = ",".join(v) if k == "skills" else v
+    return cols
+
+
+# ---------------------------------------------------------------- 조회
+def list_posts(page: int = 1, per_page: int = 12, q: str | None = None, skill: str | None = None):
+    conds, args = [], []
     if q:
-        where = "WHERE LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?)"
-        args = [f"%{q}%", f"%{q}%"]
+        conds.append(
+            "(LOWER(title) LIKE LOWER(?) OR LOWER(content) LIKE LOWER(?) "
+            "OR LOWER(skills) LIKE LOWER(?) OR LOWER(author) LIKE LOWER(?))"
+        )
+        args += [f"%{q}%"] * 4
+    if skill:
+        conds.append("LOWER(',' || skills || ',') LIKE LOWER(?)")
+        args.append(f"%,{skill},%")
+    where = ("WHERE " + " AND ".join(conds)) if conds else ""
     with connect() as conn:
         total = conn.one(f"SELECT COUNT(*) AS n FROM posts {where}", args)["n"]
         posts = conn.all(
-            f"""SELECT p.id, p.title, p.author, p.views, p.created_at, p.updated_at,
+            f"""SELECT p.id, p.title, p.content, p.author, p.github_url, p.demo_url, p.deploy_url,
+                       p.skills, p.views, p.created_at, p.updated_at,
                        (SELECT COUNT(*) FROM comments c WHERE c.post_id = p.id) AS comment_count
                 FROM posts p {where} ORDER BY p.id DESC LIMIT ? OFFSET ?""",
             [*args, per_page, (page - 1) * per_page],
         )
-    return posts, total
+    return [_out(p) for p in posts], total
 
 
 def get_post(post_id: int, increment_views: bool = False):
@@ -101,30 +147,41 @@ def get_post(post_id: int, increment_views: bool = False):
         if increment_views:
             conn.execute("UPDATE posts SET views = views + 1 WHERE id = ?", (post_id,))
         post = conn.one("SELECT * FROM posts WHERE id = ?", (post_id,))
-        if post is not None:
-            post["comments"] = conn.all(
-                "SELECT * FROM comments WHERE post_id = ? ORDER BY id", (post_id,)
-            )
-    return post
+        if post is None:
+            return None
+        post["comments"] = conn.all("SELECT * FROM comments WHERE post_id = ? ORDER BY id", (post_id,))
+    return _out(post)
 
 
-def create_post(title: str, content: str, author: str) -> int:
+def skill_counts() -> list[tuple[str, int]]:
+    """모든 기술과 그 기술을 쓴 서비스 수. 대소문자가 달라도 같은 기술로 센다."""
+    with connect() as conn:
+        rows = conn.all("SELECT skills FROM posts")
+    counts: dict[str, list] = {}
+    for r in rows:
+        for s in _split_skills(r["skills"]):
+            entry = counts.setdefault(s.lower(), [s, 0])
+            entry[1] += 1
+    return sorted(((name, n) for name, n in counts.values()), key=lambda x: (-x[1], x[0].lower()))
+
+
+# ---------------------------------------------------------------- 쓰기
+def create_post(data: dict) -> int:
+    cols = _to_columns(data)
     now = _now()
+    cols["created_at"] = cols["updated_at"] = now
+    names = ", ".join(cols)
+    marks = ", ".join("?" for _ in cols)
     with connect() as conn:
-        return conn.one(
-            "INSERT INTO posts (title, content, author, created_at, updated_at) "
-            "VALUES (?, ?, ?, ?, ?) RETURNING id",
-            (title, content, author or "익명", now, now),
-        )["id"]
+        return conn.one(f"INSERT INTO posts ({names}) VALUES ({marks}) RETURNING id", list(cols.values()))["id"]
 
 
-def update_post(post_id: int, title: str | None, content: str | None) -> bool:
+def update_post(post_id: int, data: dict) -> bool:
+    cols = _to_columns(data)
+    cols["updated_at"] = _now()
+    sets = ", ".join(f"{k} = ?" for k in cols)
     with connect() as conn:
-        cur = conn.execute(
-            "UPDATE posts SET title = COALESCE(?, title), content = COALESCE(?, content), "
-            "updated_at = ? WHERE id = ?",
-            (title, content, _now(), post_id),
-        )
+        cur = conn.execute(f"UPDATE posts SET {sets} WHERE id = ?", [*cols.values(), post_id])
         return cur.rowcount > 0
 
 
