@@ -11,10 +11,12 @@
   <div class="body md">{{ post.content | markdown | safe }}</div>
   <div class="actions">
     <a class="btn" href="/">목록</a>
+    {% if is_admin %}
     <a class="btn" href="/posts/{{ post.id }}/edit">수정</a>
     <form method="post" action="/posts/{{ post.id }}/delete" onsubmit="return confirm('이 글을 삭제할까요?')">
       <button class="btn danger">삭제</button>
     </form>
+    {% endif %}
   </div>
 </article>
 
@@ -27,8 +29,8 @@
     </div>
   {% endfor %}
   <form class="comment-form" method="post" action="/posts/{{ post.id }}/comments">
-    <input name="author" placeholder="이름 (비우면 익명)">
-    <textarea name="content" rows="3" required placeholder="댓글을 입력하세요"></textarea>
+    <input name="author" maxlength="30" placeholder="이름 (비우면 익명)">
+    <textarea name="content" rows="3" required maxlength="2000" placeholder="댓글을 입력하세요"></textarea>
     <button class="btn primary">댓글 등록</button>
   </form>
 </section>

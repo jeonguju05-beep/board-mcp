@@ -3,7 +3,7 @@ name = "board-mcp"
 version = "0.1.0"
 description = "Add your description here"
 authors = [
-    { name = "jeonguju", email = "jeonguju@naver.com" }
+    { name = "jeonguju" }
 ]
 requires-python = ">=3.12"
 dependencies = [

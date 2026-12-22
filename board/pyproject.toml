@@ -3,13 +3,15 @@ name = "board"
 version = "0.1.0"
 description = "Add your description here"
 authors = [
-    { name = "jeonguju", email = "jeonguju@naver.com" }
+    { name = "jeonguju" }
 ]
 requires-python = ">=3.12"
 dependencies = [
     "fastapi>=0.168.4",
+    "itsdangerous>=2.2.0",
     "jinja2>=3.1.6",
     "markdown-it-py>=4.4.0",
+    "psycopg[binary]>=3.3.10",
     "python-multipart>=0.0.37",
     "uvicorn[standard]>=0.58.0",
 ]
@@ -20,3 +22,6 @@ board = "board:main"
 [build-system]
 requires = ["uv_build>=0.13.15,<0.14.0"]
 build-backend = "uv_build"
+
+[tool.vercel]
+entrypoint = "index:app"

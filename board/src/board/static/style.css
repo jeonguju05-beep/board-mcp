@@ -49,3 +49,7 @@ textarea { resize:vertical; }
 .comment-form input { width:200px; }
 .comment-form button { align-self:flex-end; }
 @media (max-width:600px) { .who, .date { display:none; } .search input { width:140px; } }
+.nav { display:flex; gap:8px; align-items:center; }
+.nav form { margin:0; }
+.login { max-width:320px; }
+.error { color:var(--danger); margin:0; font-size:14px; }
