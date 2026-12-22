@@ -53,7 +53,7 @@ textarea { resize:vertical; }
 .tags.big { margin-top:16px; gap:8px; } .tags.big .tag { font-size:15px; padding:5px 14px; }
 
 /* 상세 */
-.post { border:1px solid var(--line); border-radius:10px; padding:28px; }
+.post { background:#fff; border:1px solid var(--line); border-radius:10px; padding:28px; }
 .post .meta { padding-bottom:16px; border-bottom:1px solid var(--line); }
 .post section { margin-top:24px; }
 .post section h2 { margin:0 0 10px; }
@@ -70,7 +70,7 @@ textarea { resize:vertical; }
 .md img { max-width:100%; }
 .actions { display:flex; gap:8px; justify-content:flex-end; margin-top:20px; }
 .actions form { margin:0; }
-.comments { margin-top:16px; border:1px solid var(--line); border-radius:10px; padding:20px 28px; }
+.comments { background:#fff; margin-top:16px; border:1px solid var(--line); border-radius:10px; padding:20px 28px; }
 .comments h2 { margin-top:0; }
 .comment { padding:10px 0; border-bottom:1px solid var(--line); }
 .comment .md p { margin:4px 0; }
@@ -79,7 +79,7 @@ textarea { resize:vertical; }
 .comment-form button { align-self:flex-end; }
 
 /* 폼 */
-.editor { display:flex; flex-direction:column; gap:14px; margin-top:16px; border:1px solid var(--line); border-radius:10px; padding:24px; }
+.editor { background:#fff; display:flex; flex-direction:column; gap:14px; margin-top:16px; border:1px solid var(--line); border-radius:10px; padding:24px; }
 .field { display:flex; flex-direction:column; gap:4px; }
 .label { font-weight:600; font-size:14px; }
 .label em { color:var(--danger); font-style:normal; }
@@ -90,7 +90,11 @@ textarea { resize:vertical; }
 .login { max-width:360px; }
 
 @media (max-width:640px) {
-  .navlink { display:none; }
+  .top .wrap { height:auto; min-height:56px; padding-block:8px; flex-wrap:wrap; row-gap:4px; }
+  .logo { font-size:17px; }
+  .nav { gap:4px; flex-wrap:wrap; justify-content:flex-end; }
+  .navlink { padding:6px; font-size:14px; }
+  .nav .btn { padding:6px 10px; font-size:13px; }
   .search input { width:160px; }
   .post, .comments, .editor { padding:18px; }
 }

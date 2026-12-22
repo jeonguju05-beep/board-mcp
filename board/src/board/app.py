@@ -1,4 +1,5 @@
 import hmac
+import html
 import math
 import os
 import re
@@ -43,12 +44,15 @@ md = MarkdownIt("commonmark", {"html": False, "linkify": False, "breaks": True})
 
 
 def _snippet(text: str, n: int = 110) -> str:
-    """목록 카드용: 마크다운 기호를 대충 걷어낸 앞부분."""
-    text = re.sub(r"```.*?```", " ", text, flags=re.S)
-    text = re.sub(r"!?\[([^\]]*)\]\([^)]*\)", r"\1", text)
-    text = re.sub(r"[#>*_`|~-]+", " ", text)
-    text = " ".join(text.split())
-    return text if len(text) <= n else text[:n].rstrip() + "…"
+    """목록 카드용 요약: 마크다운을 렌더링한 뒤 글자만 뽑는다 (코드 블록은 뺌).
+
+    본문에 쓴 <, > 같은 기호는 그대로 남고, 템플릿에서 이스케이프되어 글자로 보인다.
+    """
+    rendered = md.render(text)
+    rendered = re.sub(r"<pre>.*?</pre>", " ", rendered, flags=re.S)
+    plain = html.unescape(re.sub(r"<[^>]+>", " ", rendered))
+    plain = " ".join(plain.split())
+    return plain if len(plain) <= n else plain[:n].rstrip() + "…"
 
 
 templates.env.filters["markdown"] = md.render
