@@ -15,8 +15,10 @@
 `/skills` 페이지에서 전체 기술을 보고, 기술을 누르면 그 기술을 쓴 서비스만 모아 볼 수 있습니다.
 
 - `board/` — FastAPI 사이트 (로컬 SQLite / 배포 Neon Postgres)
-- `board-mcp/` — 사이트 API를 호출하는 MCP 서버 (uv, stdio)
-- `.claude/skills/register-service/` — Claude Code가 필수 항목을 저장소에서 찾아 채우고, 없는 건 물어본 뒤 등록하게 하는 스킬
+- `plugin/` — Claude Code 플러그인 `service-showcase`
+  - `mcp-server/` — 사이트 API를 호출하는 MCP 서버 (uv, stdio)
+  - `skills/register-service/` — 필수 항목을 저장소에서 찾아 채우고, 없는 건 물어본 뒤 등록하는 스킬
+- `.claude-plugin/marketplace.json` — 이 저장소를 플러그인 마켓플레이스로 쓰기 위한 목록
 
 ## 1. 게시판 실행
 
@@ -49,16 +51,19 @@ vercel env add BOARD_SECRET_KEY production --sensitive
 vercel deploy --prod
 ```
 
-## 2. Claude Code에 연결
+## 2. Claude Code 플러그인 설치
 
-루트의 `.mcp.json`에 `board` 서버가 등록되어 있습니다. 기본은 로컬 서버(`http://127.0.0.1:8000`)이고,
-`BOARD_URL`, `BOARD_API_TOKEN` 환경변수를 설정하면 그 서버로 붙습니다. 이 폴더에서 `claude`를 실행하면 승인 후 바로 쓸 수 있습니다.
+MCP 서버와 스킬이 플러그인 하나로 묶여 있습니다. 필요: [uv](https://docs.astral.sh/uv/)
 
-배포된 게시판에 붙이려면 (토큰은 저장소에 넣지 말고 이렇게 로컬 설정에):
-
-```bash
-claude mcp add board --scope local -e BOARD_URL=https://<배포주소> -e BOARD_API_TOKEN=<토큰> -- uv run --directory <절대경로>/board-mcp board-mcp
 ```
+/plugin install service-showcase --marketplace jeonguju05-beep/board-mcp
+```
+
+예전 Claude Code라면 `/plugin marketplace add jeonguju05-beep/board-mcp` 후 `/plugin install service-showcase@service-showcase`.
+설치할 때 게시판 주소(`board_url`, 기본값은 배포 사이트)와 API 토큰(`api_token`)을 묻습니다. 나중에 바꾸려면 `claude plugin configure service-showcase`.
+로컬 게시판에 붙이려면 `board_url`을 `http://127.0.0.1:8000`으로 바꾸세요.
+
+플러그인 개발 중에는 설치 없이 `claude --plugin-dir ./plugin`으로 불러올 수 있습니다.
 
 ### 도구
 
@@ -76,4 +81,4 @@ claude mcp add board --scope local -e BOARD_URL=https://<배포주소> -e BOARD_
 
 ## REST API
 
-`GET/POST /api/posts`, `GET/PATCH/DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `GET /api/skills` — 문서는 http://127.0.0.1:8000/docs
+`GET/POST /api/posts`, `GET/PATCH/DELETE /api/posts/{id}`, `POST /api/posts/{id}/comments`, `GET /api/skills` — 문서는 https://board-mcp-sand.vercel.app/docs

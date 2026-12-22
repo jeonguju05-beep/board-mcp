@@ -1,0 +1,16 @@
+{
+  "name": "service-showcase",
+  "owner": { "name": "jeonguju" },
+  "metadata": {
+    "description": "서비스 쇼케이스 게시판용 Claude Code 플러그인"
+  },
+  "plugins": [
+    {
+      "name": "service-showcase",
+      "source": "./plugin",
+      "description": "웹 서비스 쇼케이스 게시판에 서비스 소개 글을 등록하는 MCP 서버 + register-service 스킬",
+      "version": "0.1.0",
+      "category": "productivity"
+    }
+  ]
+}

@@ -1,0 +1,55 @@
+{
+  "name": "service-showcase",
+  "version": "0.1.0",
+  "description": "웹 서비스 쇼케이스 게시판에 Claude Code가 서비스 소개 글을 바로 등록하는 MCP 서버와 등록 스킬",
+  "author": {
+    "name": "jeonguju"
+  },
+  "homepage": "https://board-mcp-sand.vercel.app",
+  "repository": "https://github.com/jeonguju05-beep/board-mcp",
+  "keywords": [
+    "showcase",
+    "board",
+    "mcp",
+    "portfolio"
+  ],
+  "network": {
+    "hosts": [
+      "board-mcp-sand.vercel.app",
+      "github.com",
+      "api.github.com",
+      "pypi.org",
+      "files.pythonhosted.org"
+    ]
+  },
+  "userConfig": {
+    "board_url": {
+      "type": "string",
+      "title": "게시판 주소",
+      "description": "서비스 쇼케이스 게시판 주소",
+      "default": "https://board-mcp-sand.vercel.app"
+    },
+    "api_token": {
+      "type": "string",
+      "title": "API 토큰",
+      "description": "게시판 서버의 BOARD_API_TOKEN 값 (글 등록·수정·삭제에 필요)",
+      "sensitive": true
+    }
+  },
+  "mcpServers": {
+    "board": {
+      "command": "uv",
+      "args": [
+        "run",
+        "--quiet",
+        "--directory",
+        "${CLAUDE_PLUGIN_ROOT}/mcp-server",
+        "board-mcp"
+      ],
+      "env": {
+        "BOARD_URL": "${user_config.board_url}",
+        "BOARD_API_TOKEN": "${user_config.api_token}"
+      }
+    }
+  }
+}
