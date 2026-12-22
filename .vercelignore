@@ -1,0 +1,7 @@
+/apps/mobile
+/plugin
+/docs
+/board
+node_modules
+.venv
+*.db

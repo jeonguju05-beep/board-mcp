@@ -14,41 +14,98 @@
 
 `/skills` 페이지에서 전체 기술을 보고, 기술을 누르면 그 기술을 쓴 서비스만 모아 볼 수 있습니다.
 
-- `board/` — FastAPI 사이트 (로컬 SQLite / 배포 Neon Postgres)
+- `apps/api/` — 백엔드. FastAPI JSON API + 원격 MCP 서버(`/mcp`) (로컬 SQLite / 배포 Neon Postgres)
+- `apps/web/` — 웹 프런트엔드. React + Vite + TypeScript
+- `apps/mobile/` — 모바일 앱. Expo(React Native), Android에서 확인
+- `vercel.json` — 웹과 API를 한 주소로 묶는 Vercel Services 설정
 - `plugin/` — Claude Code 플러그인 `service-showcase`
   - `mcp-server/` — 사이트 API 클라이언트: MCP 서버(`board-mcp`)와 CLI(`showcase`)
   - `skills/register-service/` — 필수 항목을 저장소에서 찾아 채우고, 없는 건 물어본 뒤 등록하는 스킬
 - `.claude-plugin/marketplace.json` — 이 저장소를 플러그인 마켓플레이스로 쓰기 위한 목록
 - `docs/test-report/` — 배포 사이트 실사용 테스트 보고서 (20개 항목, 스크린샷 19장)
 
-## 1. 게시판 실행
+## 1. 실행
 
 ```bash
-cd board
-uv run board          # http://127.0.0.1:8000
+# API  http://127.0.0.1:8000  (문서: /docs)
+cd apps/api && uv run board
+
+# 웹   http://localhost:5173  (/api 등은 8000번으로 프록시)
+cd apps/web && npm install && npm run dev
 ```
 
-로컬에서는 기본적으로 SQLite(`./board.db`)를 쓰고, 아무 설정이 없으면 누구나 글을 쓸 수 있는 개발 모드입니다.
+API 포트를 바꿨다면 웹은 `API_URL=http://127.0.0.1:8010 npm run dev`처럼 실행합니다.
+로컬에서는 SQLite(`apps/api/board.db`)를 쓰고, 아무 설정이 없으면 누구나 글을 쓸 수 있는 개발 모드입니다.
 
-| 환경변수 | 설명 |
+| 환경변수 (API) | 설명 |
 |---|---|
 | `DATABASE_URL` | 있으면 Postgres 사용 (배포 시 Neon) |
-| `BOARD_ADMIN_PASSWORD` | 관리자 비밀번호. 글쓰기·수정·삭제는 로그인한 관리자만 |
-| `BOARD_API_TOKEN` | API 쓰기(MCP)용 Bearer 토큰 |
-| `BOARD_SECRET_KEY` | 로그인 세션 서명 키 |
+| `BOARD_ADMIN_PASSWORD` | 관리자 비밀번호 (웹·앱 로그인) |
+| `BOARD_API_TOKEN` | MCP·CLI용 Bearer 토큰 |
+| `BOARD_SECRET_KEY` | 로그인 토큰 서명 키 |
 | `BOARD_DB`, `BOARD_PORT` | 로컬 SQLite 경로, 포트 |
 
-Vercel에서는 비밀번호·토큰이 없으면 쓰기가 전부 막힙니다. 읽기와 웹 댓글은 누구나 가능합니다.
+Vercel에서는 비밀번호·토큰이 없으면 쓰기가 전부 막힙니다. 읽기와 댓글은 누구나 가능합니다.
+
+### 모바일 앱
+
+JDK와 Android SDK가 필요합니다(Android Studio에 들어 있음). 네이티브 모듈을 쓰므로 Expo Go 대신 직접 빌드합니다.
+
+```bash
+cd apps/mobile && npm install
+npx expo run:android                                   # 운영 API에 연결
+EXPO_PUBLIC_API_URL=http://10.0.2.2:8000 npx expo run:android   # 에뮬레이터에서 내 PC의 API에 연결
+```
+
+### 테스트
+
+```bash
+cd apps/api && uv run pytest
+cd apps/web && npm run build         # 타입 검사 + 빌드
+cd apps/mobile && npm run typecheck
+```
+
+## API
+
+전체 형식은 `/docs`(OpenAPI)에 있습니다. 🔒은 웹 로그인 쿠키 또는 `Authorization: Bearer <토큰>`이 필요합니다. 토큰은 `BOARD_API_TOKEN`이나 로그인 응답의 `token`입니다.
+
+| 메서드 | 주소 | 설명 |
+|---|---|---|
+| GET | `/api/posts?q=&skill=&page=&per_page=` | 목록·검색·기술 필터 (설명은 200자 요약) |
+| GET | `/api/posts/{id}` | 글 전체 + 댓글 + 영상 재생 방식(`demo`) |
+| POST 🔒 | `/api/posts` | 등록 |
+| PATCH 🔒 | `/api/posts/{id}` | 넘긴 항목만 수정 |
+| DELETE 🔒 | `/api/posts/{id}` | 삭제 |
+| POST | `/api/posts/{id}/view` | 조회수 올리기 |
+| POST | `/api/posts/{id}/comments` | 댓글 |
+| GET | `/api/skills` | 기술별 서비스 수 |
+| POST | `/api/auth/login`, `/api/auth/logout` | 로그인·로그아웃 |
+| GET | `/api/auth/me` | 지금 관리자인지 |
+| GET | `/api/prompts` | 복사용 에이전트 프롬프트 |
+| GET | `/llms.txt`, `/record-demo.md`, `/posts/{id}.md` | AI 에이전트용 글 |
+
+입력 오류는 `422 {"detail": {"message", "errors": {항목: 메시지}}}`로 옵니다.
+
+## 원격 MCP
+
+설치 없이 주소로 연결합니다. 도구 이름과 인자는 플러그인과 같습니다.
+
+```bash
+claude mcp add --transport http showcase https://board-mcp-sand.vercel.app/mcp                                    # 조회·댓글
+claude mcp add --transport http showcase https://board-mcp-sand.vercel.app/mcp --header "Authorization: Bearer <토큰>"   # 등록까지
+```
 
 ## 배포 (Vercel + Neon)
 
+저장소 루트에서 배포합니다. 웹과 API가 한 프로젝트로 함께 올라갑니다.
+
 ```bash
-cd board
 vercel link
 vercel integration add neon          # DATABASE_URL 자동 설정
 vercel env add BOARD_ADMIN_PASSWORD production --sensitive
 vercel env add BOARD_API_TOKEN production --sensitive
 vercel env add BOARD_SECRET_KEY production --sensitive
+vercel deploy                        # 미리보기
 vercel deploy --prod
 ```
 
