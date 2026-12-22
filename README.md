@@ -19,6 +19,7 @@
   - `mcp-server/` — 사이트 API를 호출하는 MCP 서버 (uv, stdio)
   - `skills/register-service/` — 필수 항목을 저장소에서 찾아 채우고, 없는 건 물어본 뒤 등록하는 스킬
 - `.claude-plugin/marketplace.json` — 이 저장소를 플러그인 마켓플레이스로 쓰기 위한 목록
+- `docs/test-report/` — 배포 사이트 실사용 테스트 보고서 (20개 항목, 스크린샷 19장)
 
 ## 1. 게시판 실행
 
